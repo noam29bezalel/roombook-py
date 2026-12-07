@@ -57,6 +57,14 @@ def test_free_slots_saturday_closed(service):
     assert service.free_slots("R101", date.fromisoformat(SATURDAY), 60) == []
 
 
+def test_free_slots_include_start_right_after_a_booking(service):
+    # Issue 001 notes: after a 10:00-11:00 booking, 11:00 must be offered (and 09:00, which ends at 10:00).
+    service.create_booking("R101", "s1", at(SUNDAY, "10:00"), at(SUNDAY, "11:00"))
+    starts = {s.strftime("%H:%M") for s, _ in service.free_slots("R101", date.fromisoformat(SUNDAY), 60)}
+    assert "11:00" in starts
+    assert "09:00" in starts
+
+
 def test_json_store_round_trip(tmp_path, rooms):
     (tmp_path / "rooms.json").write_text(
         json.dumps([r.__dict__ for r in rooms], ensure_ascii=False), encoding="utf-8"
