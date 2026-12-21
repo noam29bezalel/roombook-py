@@ -21,7 +21,8 @@ def bid_for_today(game):
         if room is None:
             continue
         start = choose_start(need, room)
-        status = game.my_status()                     # read again: an earlier bid today changed open_bids_credits
+        # read again: an earlier bid today changed open_bids_credits
+        status = game.my_status()
         credits = choose_credits(need, status)
         if start is None or credits < 1:
             continue
