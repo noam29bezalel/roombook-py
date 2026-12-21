@@ -36,9 +36,12 @@ def choose_room(need, rooms):
     """
     # TODO 1. Must: the room covers the need (rules/core-rules.md, "Score").
     # You decide: which room, when several fit?  (fits() below may help)
+    # My rule: the smallest room that fits AND has a long enough free start; first one on a tie.
     best = None
     for room in rooms:
         if not fits(need, room):
+            continue
+        if choose_start(need, room) is None:      # no free start long enough in this room
             continue
         if best is None or room["capacity"] < best["capacity"]:
             best = room
