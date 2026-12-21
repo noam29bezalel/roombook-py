@@ -63,8 +63,12 @@ def choose_credits(need, status):
     """Return how many credits to bid: a whole number. 0 means no bid."""
     # TODO 3. Must: never more than you can pay.
     # You decide: what is this need worth to you? A credit you keep is worth points too.
-    # My rule: bid half the value (at least 1), but never more than balance minus my open bids.
-    want = max(1, round(need["value"] / 2))
+    # My rule: bid 0.6 of the value if it is worth 40 or more, otherwise half (at least 1),
+    # but never more than balance minus my open bids. The 40 comes from these three bots' data.
+    if need["value"] >= 40:
+        want = max(1, round(need["value"] * 6 / 10))
+    else:
+        want = max(1, round(need["value"] / 2))
     can_pay = status["balance"] - status["open_bids_credits"]
     credits = min(want, can_pay)
     if credits < 1:
