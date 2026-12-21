@@ -1,8 +1,11 @@
-"""My arena bot. Three decisions: the room, the hour and the price."""
+"""Arena bot. Three decisions: the room, the hour and the price."""
 
 import random
+from datetime import date, timedelta
 
+BASE = 0.15                                           # share of a need's value that we bid on a quiet place
 seen = []                                             # winning bids of the other players, from earlier days
+paid = []                                             # what the others paid, from earlier days
 
 
 def play(game, phase):
@@ -17,10 +20,11 @@ def bid_for_today(game):
     today = market["round"] - 1                       # needs count the days from 0 (Sunday)
     rules = game.rules()
     remember(market, status["agent"])
+    status["_lost"] = count_lost(market, status, today)
     needs = [need for need in status["needs"] if need["day"] == today]
     for need in sorted(needs, key=lambda need: need["value"], reverse=True):  # best need first
         room, start = choose_place(need, market["rooms"])
-        credits = choose_credits(need, status, rules)
+        credits = choose_credits(need, status, rules, room, start)
         if room is None or credits < 1:
             continue
         end = add_minutes(start, need["minutes"])
@@ -29,13 +33,23 @@ def bid_for_today(game):
             room["free_30min_starts"] = [s for s in room["free_30min_starts"] if not start <= s < end]
 
 
+def count_lost(market, status, today):
+    """Needs of earlier days that have no booking on their day."""
+    now = date.fromisoformat(market["date"])
+    days = {b["start"][:10] for b in status["bookings"]}
+    return sum(need["day"] < today and (now - timedelta(days=today - need["day"])).isoformat() not in days
+               for need in status["needs"])
+
+
 def remember(market, me):
     """Keep where the others won. A new match starts with an empty memory."""
     if market["round"] == 1:
         seen.clear()
+        paid.clear()
     for bid in market["last_winning_bids"]:
         if bid["agent"] != me:
             seen.append((bid["room_id"], bid["start"][-5:], bid["end"][-5:]))
+            paid.append(bid["credits"])
 
 
 def crowd(room, start, minutes):
@@ -50,15 +64,36 @@ def choose_place(need, rooms):
     places = [(room, start) for room in rooms if fits(need, room) for start in free_starts(need, room)]
     if not places:
         return None, None
-    return min(places, key=lambda place: (crowd(*place, need["minutes"]), random.random()))
+    return min(places, key=lambda place: (crowd(*place, need["minutes"]) + popular(*place, need, rooms),
+                                          random.random()))
 
 
-def choose_credits(need, status, rules):
+def popular(room, start, need, rooms):
+    """A guess before we have seen anything: simple bots take the smallest room that fits, at round hours."""
+    smaller = [r for r in rooms if fits(need, r) and r["capacity"] < room["capacity"]]
+    score = 0.0 if smaller else 1.0                   # the smallest fitting room is where simple bots go
+    if start[-2:] == "00" and "09" <= start[:2] <= "12":
+        score += 1.0
+    return score
+
+
+def choose_credits(need, status, rules, room=None, start=None):
     """Return how many credits to bid: a whole number. 0 means no bid."""
-    # Rule: a third of what the need is worth, plus 2. If a leftover credit is worth nothing, pay all of it.
+    # Rule: bid a small share of the value, more where others won before, and more after we lost a need.
     can_pay = status["balance"] - status["open_bids_credits"]
-    price = need["value"] // 3 + 2 if rules["leftover_credit_value"] > 0 else need["value"]
+    value = need["value"]
+    if rules["leftover_credit_value"] <= 0:
+        return min(value, can_pay)
+    share = BASE + 0.1 * lost_needs(status)
+    if room is not None and crowd(room, start, need["minutes"]) > 0:
+        share += 0.15
+    price = int(value * min(share, 0.6)) + 1
     return min(price, can_pay)
+
+
+def lost_needs(status):
+    """How many needs of earlier days did we not get? (counted in bid_for_today)"""
+    return status["_lost"]
 
 
 def free_starts(need, room):
