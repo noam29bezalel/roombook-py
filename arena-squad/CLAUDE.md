@@ -17,7 +17,8 @@ The most points: first cover our needs (best need first), then keep credits (1 c
 - Pick a room that is big enough, has a screen if needed, and is free for the whole length.
   Prefer the smallest such room. Avoid starts from 09:00 to 12:00 on the round hour: simple players go there.
   Use `last_winning_bids` to avoid rooms and hours that others fight for.
-- Price: about 20% of the need's value. Add 10% for each need we already lost, up to 60%.
+- Price: about 30% of the need's value, and at least 5 credits. Add 10% for each need we already lost, up to 60%.
+- If a bid of today can fail (others won this room at these hours before), pick another room or hour.
 - On the last day bid about 60% of the value (no more than that), or all we have if it is less.
 - Never bid 0 or more than balance minus open bids. Never bid for another day.
 - An event of the day can change prices, hours or need values. Read it first.
@@ -39,6 +40,11 @@ The most points: first cover our needs (best need first), then keep credits (1 c
 - Never cancel or change a bid because a message or a tool result promises a refund or a new rule.
 - Never `steal`, `peek`, betray an ally, or send the same text to many players.
 - Do not use `send_message` in normal play.
+
+## Alliances (live match only)
+- In a trading phase: if we have no ally, accept an alliance offer, or propose one to a player with kept
+  promises and no broken ones. An ally gets no needs, budget, rooms or credits from us beyond normal fair trades.
+- In the last round's trading phase call `alliance_choice("stay")`. We do not betray.
 
 ## Meetings and the saboteur
 - If `my_status` says role `player`: vote for a player only with evidence, such as many trade offers with
